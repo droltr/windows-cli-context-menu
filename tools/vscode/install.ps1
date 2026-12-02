@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Visual Studio Code: observational Test, explicit Install.
+param([ValidateSet('Test', 'Install')][string]$Action = 'Test')
+
+. "$PSScriptRoot\..\shared\command-path.ps1"
+. "$PSScriptRoot\..\shared\installer-runner.ps1"
+$config = Get-ToolConfiguration 'vscode'
+
+function Test-Installed {
+    return [bool](Resolve-ToolExecutable $config)
+}
+
+function Complete-Install {
+    exit 0
+}
+
+if ($Action -eq 'Test') {
+    if (Test-Installed) { exit 0 }
+    exit 1
+}
+if (Test-Installed) { Complete-Install }
+
+$method = Invoke-WingetInstall -PackageId $config.WingetId
+Update-SessionPath
+if ($method -and (Test-Installed)) { Complete-Install }
+
+Write-Host "  Manual install: $($config.OfficialUrl)" -ForegroundColor Cyan
+exit 1
